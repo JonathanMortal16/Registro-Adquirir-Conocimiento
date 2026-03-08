@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ ui.titulo }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+        }
+        .contenedor {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+        .panel {
+            background: #111827;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+        }
+        h1 {
+            margin-top: 0;
+        }
+        .subtitulo {
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+        .chat {
+            background: #0b1220;
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            min-height: 360px;
+            max-height: 480px;
+            overflow-y: auto;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .mensaje {
+            margin: 10px 0;
+            padding: 12px 14px;
+            border-radius: 12px;
+            max-width: 80%;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+        .usuario {
+            background: #1d4ed8;
+            margin-left: auto;
+        }
+        .bot {
+            background: #1e293b;
+            margin-right: auto;
+        }
+        .acciones {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        input[type="text"] {
+            flex: 1;
+            min-width: 240px;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            background: #020617;
+            color: #e2e8f0;
+        }
+        button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #22c55e;
+            color: #052e16;
+            font-weight: bold;
+        }
+        button:hover {
+            opacity: 0.95;
+        }
+        .aprendizaje {
+            display: none;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed #334155;
+        }
+        .nota {
+            font-size: 0.92rem;
+            color: #94a3b8;
+            margin-top: 12px;
+        }
+        .etiqueta {
+            font-size: 0.85rem;
+            color: #93c5fd;
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <div class="panel">
+            <h1>{{ ui.titulo }}</h1>
+            <div class="subtitulo">{{ ui.subtitulo }}</div>
+
+            <div id="chat" class="chat">
+                <div class="mensaje bot"><strong>Bot:</strong> ¡Hola! ¿Cómo estás?</div>
+                <div class="mensaje bot"><strong>Bot:</strong> Puedo responder preguntas precargadas y aprender nuevas respuestas.</div>
+                <div class="mensaje bot"><strong>Bot:</strong> Prueba con: “Hola”, “¿Cómo estás?” o “¿De qué te gustaría hablar?”.</div>
+            </div>
+
+            <form id="form-chat" class="acciones">
+                <input id="mensaje" type="text" name="mensaje" placeholder="{{ ui.placeholder }}" autocomplete="off" required>
+                <button type="submit">{{ ui.boton_enviar }}</button>
+            </form>
+
+            <div id="bloque-aprendizaje" class="aprendizaje">
+                <div class="etiqueta">Modo adquisición de conocimiento</div>
+                <form id="form-aprender" class="acciones">
+                    <input id="respuesta_nueva" type="text" name="respuesta_nueva" placeholder="Escribe aquí la respuesta correcta..." autocomplete="off" required>
+                    <button type="submit">{{ ui.boton_guardar }}</button>
+                </form>
+            </div>
+
+            <div class="nota">
+                El sistema guarda el nuevo conocimiento en <strong>conocimiento.json</strong>.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chat = document.getElementById('chat');
+        const formChat = document.getElementById('form-chat');
+        const formAprender = document.getElementById('form-aprender');
+        const inputMensaje = document.getElementById('mensaje');
+        const inputRespuestaNueva = document.getElementById('respuesta_nueva');
+        const bloqueAprendizaje = document.getElementById('bloque-aprendizaje');
+
+        let preguntaPendiente = "";
+
+        function agregarMensaje(texto, tipo) {
+            const div = document.createElement('div');
+            div.className = `mensaje ${tipo}`;
+            div.innerHTML = tipo === 'usuario'
+                ? `<strong>Tú:</strong> ${texto}`
+                : `<strong>Bot:</strong> ${texto}`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        formChat.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const mensaje = inputMensaje.value.trim();
+            if (!mensaje) return;
+
+            agregarMensaje(mensaje, 'usuario');
+            inputMensaje.value = '';
+            bloqueAprendizaje.style.display = 'none';
+
+            const datos = new FormData();
+            datos.append('mensaje', mensaje);
+
+            const respuesta = await fetch('/chat', {
+                method: 'POST',
+                body: datos
+            });
+
+            const resultado = await respuesta.json();
+
+            if (resultado.tipo === 'respuesta') {
+                agregarMensaje(resultado.respuesta, 'bot');
+            } else if (resultado.tipo === 'aprender') {
+                preguntaPendiente = resultado.pregunta_original;
+                agregarMensaje(resultado.respuesta, 'bot');
+                bloqueAprendizaje.style.display = 'block';
+                inputRespuestaNueva.focus();
+            } else {
+                agregarMensaje(resultado.respuesta, 'bot');
+            }
+        });
+
+        formAprender.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const respuestaNueva = inputRespuestaNueva.value.trim();
+            if (!respuestaNueva || !preguntaPendiente) return;
+
+            agregarMensaje(respuestaNueva, 'usuario');
+
+            const datos = new FormData();
+            datos.append('pregunta', preguntaPendiente);
+            datos.append('respuesta_nueva', respuestaNueva);
+
+            const respuesta = await fetch('/aprender', {
+                method: 'POST',
+                body: datos
+            });
+
+            const resultado = await respuesta.json();
+            agregarMensaje(resultado.respuesta, 'bot');
+
+            inputRespuestaNueva.value = '';
+            bloqueAprendizaje.style.display = 'none';
+            preguntaPendiente = '';
+        });
+    </script>
+</body>
+</html>

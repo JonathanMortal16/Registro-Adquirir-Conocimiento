@@ -1,0 +1,9 @@
+{
+    "titulo": "Chat con adquisición de conocimiento",
+    "subtitulo": "Si el sistema no sabe una respuesta, te la pide y la aprende.",
+    "mensaje_aprendizaje": "Me quede anonadado no sabo como contestar eso, dime que poner para la proxima que me digan eso",
+    "mensaje_guardado": "Sobres krnal ya sabo",
+    "placeholder": "Escribe tu mensaje aquí...",
+    "boton_enviar": "Enviar",
+    "boton_guardar": "Guardar conocimiento"
+}
