@@ -1,14 +1,3 @@
-# Chat con adquisición de conocimiento
-
-Proyecto sencillo en **Python + FastAPI** que cumple con la actividad:
-
-- Tiene **3 líneas precargadas**:
-  - Hola
-  - ¿Cómo estás?
-  - ¿De qué te gustaría hablar?
-- Si el usuario pregunta algo nuevo y **no encuentra match perfecto**, el sistema entra en **modo adquisición de conocimiento**.
-- En ese modo, le pide al usuario la respuesta correcta y la guarda en la base de conocimiento (`conocimiento.json`).
-
 ## Estructura
 
 - `app.py` → lógica principal del chat y rutas del servidor.
